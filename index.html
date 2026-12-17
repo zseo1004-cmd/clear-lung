@@ -72,6 +72,10 @@ input[type=number],input[type=time],input[type=date],input[type=datetime-local],
 .tr{width:100%;fill:var(--line)}.tr.ok{fill:var(--accent)}.tr.now{fill:var(--accent);opacity:.55}.tr.bad{fill:var(--sub);opacity:.5}
 .tb{display:grid;grid-template-columns:auto 1fr 1fr 1.25fr auto;gap:8px;font-size:12.5px;align-items:center;margin-top:12px;min-width:300px}.tb .h{color:var(--sub);font-size:11.5px}.tb span{white-space:nowrap}
 h3.grp{font-size:13px;font-weight:700;color:var(--sub);margin:26px 2px 0}
+.tp{display:flex;gap:8px}.tp select{flex:1;min-width:0;border:0;background:var(--fill);color:var(--ink);border-radius:14px;padding:12px 6px;font:inherit;font-size:16px;font-weight:500;min-height:50px;text-align:center;text-align-last:center}
+.crs{display:flex;gap:6px;height:120px;overflow-x:auto;margin-top:8px}.cr{flex:1;min-width:26px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.cr .bb{display:flex;gap:2px;align-items:flex-end;height:calc(100% - 16px)}.cr i{flex:1;border-radius:3px 3px 0 0;min-height:2px}.cr i.a{background:var(--warn)}.cr i.b{background:var(--accent)}.cr span{font-size:10px;color:var(--sub);height:14px;margin-top:2px;text-align:center}
+.day{position:relative}.day.risk::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+@media print{:root{--bg:#fff!important;--surface:#fff!important;--ink:#111!important;--sub:#555!important;--line:#ddd!important;--fill:#f2f2f2!important}body{background:#fff}#app>:not(.docp){display:none!important}nav,.toast,.noprint{display:none!important}.docp{border:0;padding:0;margin:0}textarea{border:1px solid #ccc;background:#fff}}
 .cells{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .cells>div{background:var(--fill);border-radius:14px;padding:11px 13px;min-width:0}
 .cells b{display:block;font-size:15px;font-weight:600;margin-top:1px}
@@ -131,7 +135,7 @@ const ago=m=>{const a=dur(m);return a[0]+a[1]+(a[2]!==undefined?' '+a[2]+a[3]:''
 const durTxt=m=>dur(m).join('').replace(/(\d)(?=[가-힣])/g,'$1');
 function tm(s){const[a,b]=s.split(':').map(Number);return a*60+b}
 function atToday(s){const d=new Date();d.setHours(0,0,0,0);return d.getTime()+tm(s)*6e4}
-function pace(){const W=awakeWin(Date.now());return (W.we-W.ws)/6e4/S.goal}
+function pace(){const W=awakeWin(Date.now());return (W.we-W.ws)/6e4/GL()}
 
 function syncGoal(){if(S&&S.plan){const w=Math.floor((Date.now()-S.plan.begin)/(7*864e5));S.goal=Math.max(S.plan.target,S.plan.startGoal-w*S.plan.step)}
  if(S&&S.mode==='reduce'){S.gh=S.gh||{};const k=kd(Date.now());if(S.gh[k]!==S.goal){S.gh[k]=S.goal;save()}}}
@@ -146,7 +150,7 @@ function onboard(){return `<header><h1>맑은 숨</h1><button class="iconbtn" da
 <label for="perDay">하루 평균 개비 수</label><input id="perDay" type="number" min="1" max="100" value="10" inputmode="numeric">
 <label for="price">한 갑 가격 (원)</label><input id="price" type="number" min="1000" step="100" value="4500" inputmode="numeric"><label for="pk0">한 갑 개비 수</label><input id="pk0" type="number" min="1" max="50" value="20" inputmode="numeric">
 <div id="goalWrap" hidden><label for="goal">하루 목표 개비 수</label><input id="goal" type="number" min="1" max="100" value="7" inputmode="numeric">
-<div class="row"><div><label for="wake">기상 시간</label><input id="wake" type="time" value="07:00"></div><div><label for="sleep">취침 시간</label><input id="sleep" type="time" value="23:00"></div></div></div>
+<div class="row"><div><label for="wake">기상 시간</label>${tp('wake','07:00')}</div><div><label for="sleep">취침 시간</label>${tp('sleep','23:00')}</div></div></div>
 <div style="margin-top:20px"><button class="btn" id="start">시작하기</button></div></div>
 <p class="small">기록은 이 기기에만 저장돼요. 이 앱은 의학적 치료가 아닌 생활습관 관리 도구예요.</p>`}
 
@@ -159,13 +163,13 @@ function home(){
     else{pct=100;main=`<div class="k">${n.state==='done'?'오늘 목표를 모두 사용했어요':'오늘은 여기까지예요'}</div><div class="num go">${/^내일 /.test(hm(n.at))?'<small style="margin-left:0">내일</small>':''}${hm(n.at).replace('내일 ','')}</div>`;line=`<span class="sub">다음 한 개비 가능 시각 · 푹 쉬고 다시 시작해요</span>`}
     hero=`<div class="card hero">${main}<div class="meter" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="cells"><div><span class="k">마지막 흡연</span><b>${S.logs.length?hm(n.last):'기록 없음'}</b></div><div><span class="k">${S.logs.length?'흡연 후 지난 시간':'시작 후 지난 시간'}</span><b>${ago(st.mins)}</b></div><div><span class="k">다음 흡연 가능 시각</span><b>${n.state==='ready'?'지금':hm(n.at)}</b></div><div><span class="k">다음 흡연까지</span><b>${n.state==='ready'?'지금 가능':ago((n.at-Date.now())/6e4)}</b></div></div><div class="sub" style="margin-top:12px">${line}</div></div>`}
   const h=hotHour(),warn=h!==null&&new Date().getHours()===h?hotNote(h):'';
-  return `${hero}${q?'':ring(st)}${budgetNote()}${planNote()}${warn}${reasonNote()}<div style="margin-top:12px"><button class="btn sos" data-act="sos">갈망이 와요 (SOS)</button></div><div class="row" style="margin-top:8px">${q?'':'<button class="btn ghost" data-act="delay">5분 미루기</button>'}<button class="btn ghost" data-act="log">방금 피웠어요</button></div>
-  <div class="stats"><div class="stat gain"><span class="k">아낀 비용</span><b>${won(st.money)}</b></div><div class="stat"><span class="k">쓴 비용 (누적)</span><b>${won(st.spent)}</b></div><div class="stat"><span class="k">안 핀 개비</span><b>${st.avoided}개비</b></div><div class="stat"><span class="k">오늘</span><b>${st.today}${q?'개비':' / '+S.goal}</b></div></div>${sleepCard()}`}
+  return `${hero}${q?'':ring(st)}${budgetNote()}${planNote()}${warn}${riskTop()}${reasonNote()}<div style="margin-top:12px"><button class="btn sos" data-act="sos">갈망이 와요 (SOS)</button></div><div class="row" style="margin-top:8px">${q?'':'<button class="btn ghost" data-act="delay">5분 미루기</button>'}<button class="btn ghost" data-act="log">방금 피웠어요</button></div>
+  <div class="stats"><div class="stat gain"><span class="k">아낀 비용</span><b>${won(st.money)}</b></div><div class="stat"><span class="k">쓴 비용 (누적)</span><b>${won(st.spent)}</b></div><div class="stat"><span class="k">안 핀 개비</span><b>${st.avoided}개비</b></div><div class="stat"><span class="k">오늘</span><b>${st.today}${q?'개비':' / '+GL()}</b></div></div>${sleepCard()}${riskCard()}`}
 
 function hotHour(){const c=hours(),m=Math.max(...c);return S.logs.length>=5&&m>=2?c.indexOf(m):null}
 function hours(){const c=Array(24).fill(0);S.logs.forEach(l=>c[new Date(l.t).getHours()]++);return c}
 
-function analysis(){return viewSeg()+(view==='cal'?calendar():view==='bud'?forecastCard():view==='rep'?repSeg()+(rp==='month'?reportMonth():report()):periodStats()+dailyTimes()+patterns())}
+function analysis(){return viewSeg()+(view==='cal'?calendar():view==='bud'?forecastCard():view==='pat'?patternView():view==='rep'?repSeg()+(rp==='month'?reportMonth():rp==='doc'?docReport():report()):periodStats()+dailyTimes()+patterns())}
 function patterns(){const n=S.logs.length;let body;
   if(n<3){body=`<div class="card"><p style="margin:0 0 6px">기록이 3개 이상 쌓이면 언제, 어떤 상황에서 피우는지 보여드려요.</p><button class="link" data-act="demo">예시 데이터로 미리 보기</button></div>`}
   else{const c=hours(),m=Math.max(...c),top=c.indexOf(m),cx={};S.logs.forEach(l=>{if(l.ctx)cx[l.ctx]=(cx[l.ctx]||0)+1});
@@ -186,8 +190,8 @@ function planCard(){if(S.mode!=='reduce')return'';const p=S.plan;
 function modeCard(){const q=S.mode==='quit';return `<div class="card"><h2>현재 모드: ${q?'완전히 끊기':'조금씩 줄이기'}</h2><p class="sub" style="margin:0 0 12px">${q?'감량으로 바꾸면 하루 목표와 다음 한 개비 시각이 나와요.':'금연으로 바꾸면 마지막 흡연부터 경과 시간을 세요. 감량 플랜은 삭제돼요.'} 기록과 레벨은 그대로 유지돼요.</p><button class="btn ghost" data-act="mode">${q?'조금씩 줄이기로 바꾸기':'완전히 끊기로 바꾸기'}</button>${S.modeHist.length>1?`<div style="margin-top:10px"><div class="k">모드 변경 이력</div>${S.modeHist.map(h=>`<div class="hist"><span>${new Date(h.t).toLocaleDateString('ko-KR',{year:'numeric',month:'numeric',day:'numeric'})}</span><span class="sub">${h.mode==='quit'?'완전히 끊기':'조금씩 줄이기'}</span></div>`).join('')}</div>`:''}</div>`}
 const kd=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function dayMap(){const m={};S.logs.forEach(l=>{const k=kd(l.t);m[k]=(m[k]||0)+1});return m}
-function goalFor(ts){if(modeAt(ts+864e5-1)==='quit')return 0;const gh=S.gh&&S.gh[kd(ts)];if(gh!==undefined)return gh;const p=S.plan;if(!p)return S.goal;const w=Math.floor((ts-p.begin)/(7*864e5));return w<0?p.startGoal:Math.max(p.target,p.startGoal-w*p.step)}
-function viewSeg(){return `<div class="seg">${[['stat','통계'],['cal','캘린더'],['rep','리포트'],['bud','지출 예상']].map(([k,l])=>`<button data-view="${k}" aria-pressed="${view===k}">${l}</button>`).join('')}</div>`}
+function goalBase0(ts){if(modeAt(ts+864e5-1)==='quit')return 0;const gh=S.gh&&S.gh[kd(ts)];if(gh!==undefined)return gh;const p=S.plan;if(!p)return S.goal;const w=Math.floor((ts-p.begin)/(7*864e5));return w<0?p.startGoal:Math.max(p.target,p.startGoal-w*p.step)}
+function viewSeg(){return `<div class="seg">${[['stat','통계'],['cal','캘린더'],['pat','패턴'],['rep','리포트'],['bud','지출']].map(([k,l])=>`<button data-view="${k}" aria-pressed="${view===k}">${l}</button>`).join('')}</div>`}
 function rng(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=n.getDate(),T=(a,b,c)=>new Date(a,b,c).getTime(),f={month:'numeric',day:'numeric'};let s,e,b=[],t;
  if(per==='day'){s=T(y,m,d+off);e=T(y,m,d+off+1);for(let i=0;i<24;i++)b.push([new Date(y,m,d+off,i).getTime(),new Date(y,m,d+off,i+1).getTime(),i%6===0?i+'시':'']);t=new Date(s).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})}
  else if(per==='week'){const st=d-n.getDay()+off*7;s=T(y,m,st);e=T(y,m,st+7);for(let i=0;i<7;i++)b.push([T(y,m,st+i),T(y,m,st+i+1),'일월화수목금토'[i]]);t=new Date(s).toLocaleDateString('ko-KR',f)+' ~ '+new Date(T(y,m,st+6)).toLocaleDateString('ko-KR',f)}
@@ -204,10 +208,10 @@ function periodStatsOld(){const R=rng(),dm=dayMap(),sd=new Date(S.start).setHour
  <div class="cells"><div><span class="k">합계</span><b>${total}개비</b></div><div><span class="k">하루 평균</span><b>${days?(total/days).toFixed(1):'-'}개비</b></div><div><span class="k">목표 지킨 날</span><b>${okd} / ${days}일</b></div><div><span class="k">아낀 돈</span><b>${won(av*S.price/20)}</b></div></div></div>`}
 function calendar(){const n=new Date(),y=n.getFullYear(),m=n.getMonth()+calOff,first=new Date(y,m,1),dim=new Date(y,m+1,0).getDate(),dm=dayMap(),sd=new Date(S.start).setHours(0,0,0,0),now=Date.now(),tdy=today0();let c='';
  for(let i=0;i<first.getDay();i++)c+='<span></span>';
- for(let d=1;d<=dim;d++){const ts=new Date(y,m,d).getTime(),k=dm[kd(ts)]||0,act=ts>=sd&&ts<=now,g=goalFor(ts),cls=!act?'off':k<=g?'ok':'over';c+=`<button class="day ${cls} ${ts===tdy?'today':''}" data-day="${ts}" ${selDay===ts?'aria-current="date"':''} aria-label="${m+1}월 ${d}일">${d}<small>${act?(g?k+'/'+g:k):''}</small></button>`}
+ for(let d=1;d<=dim;d++){const ts=new Date(y,m,d).getTime(),k=dm[kd(ts)]||0,act=ts>=sd&&ts<=now,g=goalFor(ts),cls=!act?'off':k<=g?'ok':'over';c+=`<button class="day ${cls} ${ts===tdy?'today':''} ${S.risk&&S.risk[kd(ts)]?'risk':''}" data-day="${ts}" ${selDay===ts?'aria-current="date"':''} aria-label="${m+1}월 ${d}일">${d}<small>${act?(g?k+'/'+g:k):''}</small></button>`}
  let det='';if(selDay){const e=new Date(new Date(selDay).getFullYear(),new Date(selDay).getMonth(),new Date(selDay).getDate()+1).getTime(),ls=S.logs.filter(l=>l.t>=selDay&&l.t<e),g=goalFor(selDay);
- det=`<div class="card"><h2>${new Date(selDay).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})}</h2><p class="sub" style="margin:0 0 6px">흡연 ${ls.length}개비${g?' · 목표 '+g+'개비':''}</p>${ls.length?ls.map(l=>`<div class="hist"><span>${new Date(l.t).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})} · ${[l.ctx,l.mood].filter(Boolean).join(', ')||'기록만'}</span></div>`).join(''):'<p style="margin:0">기록이 없어요.</p>'}<div style="margin-top:12px"><button class="btn ghost" data-act="logday">이 날 흡연 기록 추가</button></div></div>`}
- return `<div class="card"><div class="nv"><button data-cal="-1" aria-label="이전 달">‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button data-cal="1" aria-label="다음 달" ${calOff>=0?'disabled':''}>›</button></div><div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${c}</div><p class="sub" style="margin:12px 0 0">초록은 목표 이내, 붉은색은 목표 초과예요. 숫자는 흡연/목표 개비예요.</p></div>${det}`}
+ det=`<div class="card"><h2>${new Date(selDay).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})}</h2><p class="sub" style="margin:0 0 6px">흡연 ${ls.length}개비${g?' · 목표 '+g+'개비':''}</p>${ls.length?ls.map(l=>`<div class="hist"><span>${new Date(l.t).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})} · ${[l.ctx,l.mood].filter(Boolean).join(', ')||'기록만'}</span></div>`).join(''):'<p style="margin:0">기록이 없어요.</p>'}<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="logday">흡연 기록 추가</button><button class="btn ghost" data-act="riskday" data-ts="${selDay}">고위험 날 표시</button></div></div>`}
+ return `<div class="card"><div class="nv"><button data-cal="-1" aria-label="이전 달">‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button data-cal="1" aria-label="다음 달" ${calOff>=0?'disabled':''}>›</button></div><div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${c}</div><p class="sub" style="margin:12px 0 0">초록은 목표 이내, 붉은색은 목표 초과, 노란 점은 고위험 날이에요. 숫자는 흡연/목표 개비예요.</p></div>${det}`}
 function priceAt(ts){let p=S.priceHist[0].price;for(const h of S.priceHist)if(h.t<=ts)p=h.price;return p}
 function cpc(ts){let p=S.priceHist[0];for(const h of S.priceHist)if(h.t<=ts)p=h;return p.price/(p.pack||20)}
 function modeAt(ts){let m=S.modeHist[0].mode;for(const h of S.modeHist)if(h.t<=ts)m=h.mode;return m}
@@ -234,7 +238,7 @@ function periodStats(){const R=rng(),sd=new Date(S.start).setHours(0,0,0,0),T=to
  <div class="card"><h2>시작 이후 누적</h2><div class="cells" style="margin-top:0">${cell('총 흡연',A.count+'개비')}${cell('총 쓴 비용',won(A.spent))}${cell('총 아낀 비용',won(A.saved))}${cell('하루 평균 비용',won(A.days?A.spent/A.days:0))}</div></div>`}
 function priceCard(){const h=S.priceHist.slice().sort((a,b)=>a.t-b.t),d=new Date(),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  return `<div class="card"><h2>담배 가격</h2><p class="sub" style="margin:0 0 4px">가격이 오르면 새 가격을 등록하세요. 이전 기록은 당시 가격으로 계산돼요.</p><div class="row"><div><label for="pp">한 갑 가격 (원)</label><input id="pp" type="number" min="1000" step="100" value="${S.price}"></div><div><label for="pk">한 갑 개비 수</label><input id="pk" type="number" min="1" max="50" value="${(S.priceHist.filter(h=>h.t<=Date.now()).pop()||S.priceHist[0]).pack||20}"></div></div><label for="pd">적용 시작일</label><input id="pd" type="date" value="${iso}"><div style="margin-top:12px"><button class="btn ghost" data-act="price">가격 등록</button></div><div style="margin-top:10px"><div class="k">가격 이력</div>${h.map((x,i)=>`<div class="hist"><span>${i?new Date(x.t).toLocaleDateString('ko-KR',{year:'numeric',month:'numeric',day:'numeric'})+' 부터':'시작 가격'} · ${won(x.price)} (${x.pack||20}개비)</span>${h.length>1?`<button data-pdel="${x.t}" aria-label="가격 이력 삭제">삭제</button>`:''}</div>`).join('')}</div></div>`}
-function ring(st){const g=S.goal,t=st.today,over=t>g,r=44,C=2*Math.PI*r,p=Math.min(1,t/g);
+function ring(st){const g=GL(),t=st.today,over=t>g,r=44,C=2*Math.PI*r,p=Math.min(1,t/g);
  return `<div class="card" style="display:flex;align-items:center;gap:18px"><svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="오늘 ${t}개비, 목표 ${g}개비" style="flex:none"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--fill)" stroke-width="12"/>${t?`<circle cx="56" cy="56" r="${r}" fill="none" stroke="${over?'var(--warn)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 56 56)"/>`:''}<text x="56" y="64" text-anchor="middle" font-size="28" font-weight="800" fill="var(--ink)" font-family="Inter,sans-serif">${t}</text></svg><div><div class="k">오늘 목표</div><div style="font-size:21px;font-weight:700;letter-spacing:-.03em">${g}개비 중 ${t}개비</div><div class="sub">${over?(t-g)+'개비 초과했어요. 내일 다시 맞춰봐요':(g-t)+'개비 남았어요'}</div></div></div>`}
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const SYM=[['irr','초조함'],['slp','수면 어려움'],['app','식욕 증가'],['crv','흡연 욕구']],LV=['없음','약함','보통','심함'];
@@ -298,7 +302,7 @@ function reasonNote(){const r=S.reasons||[];return r.length?`<div class="notice"
 function reasonSOS(){const r=S.reasons||[];return r.length?`<p style="font-size:18px;font-weight:600;margin:0 0 10px;max-width:420px">“${esc(r[Math.floor(Math.random()*r.length)])}”</p>`:''}
 const RC=['5분 걷기','물 한 잔 마시기','양치하기','친구에게 연락하기','심호흡 1분'];
 function openRecovery(cx){recCtx=cx;const it=cx&&S.ifthen&&S.ifthen[cx],list=(it?[it]:[]).concat(RC.filter(x=>x!==it)),d=document.createElement('div');d.className='sheet-bg';d.id='rcv';
- d.innerHTML=`<div class="sheet" role="dialog" aria-label="다시 시작하기"><h2>한 번의 흡연이 전부를 지우지 않아요</h2><p class="sub" style="margin:0 0 4px">${cx?esc(cx)+' 상황이었군요. ':''}다음에 같은 순간이 오면 무엇을 해볼까요? 하나만 골라요.</p><div class="chips">${list.map(x=>`<button class="chip" data-rc="${esc(x)}">${esc(x)}${x===it?' (내 대처)':''}</button>`).join('')}</div><p class="sub">${S.mode==='reduce'?'다음 한 개비 시각을 다시 계산했어요. 오늘 남은 목표는 '+Math.max(0,S.goal-stats().today)+'개비예요.':'금연 시계는 다시 시작하지만 지금까지 아낀 것은 그대로예요.'}</p><button class="btn ghost" data-rc="">건너뛰기</button></div>`;document.body.appendChild(d)}
+ d.innerHTML=`<div class="sheet" role="dialog" aria-label="다시 시작하기"><h2>한 번의 흡연이 전부를 지우지 않아요</h2><p class="sub" style="margin:0 0 4px">${cx?esc(cx)+' 상황이었군요. ':''}다음에 같은 순간이 오면 무엇을 해볼까요? 하나만 골라요.</p><div class="chips">${list.map(x=>`<button class="chip" data-rc="${esc(x)}">${esc(x)}${x===it?' (내 대처)':''}</button>`).join('')}</div><p class="sub">${S.mode==='reduce'?'다음 한 개비 시각을 다시 계산했어요. 오늘 남은 목표는 '+Math.max(0,GL()-stats().today)+'개비예요.':'금연 시계는 다시 시작하지만 지금까지 아낀 것은 그대로예요.'}</p><button class="btn ghost" data-rc="">건너뛰기</button></div>`;document.body.appendChild(d)}
 function pickRecovery(v){const r=$('#rcv');r&&r.remove();if(!v)return;S.recov=(S.recov||[]).concat({t:Date.now(),ctx:recCtx,act:v});if(recCtx&&!(S.ifthen&&S.ifthen[recCtx])){S.ifthen=S.ifthen||{};S.ifthen[recCtx]=v;toast(recCtx+' 상황의 대처 플랜으로 저장했어요')}else toast('좋아요. 다음엔 "'+v+'"로 해봐요');save();render()}
 function wkStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}
 function challengeCard(){const w0=wkStart(),w1=w0+7*864e5,now=Date.now(),hc=Array(24).fill(0),cx={};
@@ -307,10 +311,12 @@ function challengeCard(){const w0=wkStart(),w1=w0+7*864e5,now=Date.now(),hc=Arra
  if(mh>=2)ops.push({k:'hour',t:`이번 주 ${th}시대 흡연 0번`});
  ops.push({k:'days',t:'하루 목표 지킨 날 5일 이상'},{k:'sos',t:'갈망 5번 이겨내기 (SOS·5분 미루기)'});
  if(tc){const cap=Math.max(0,Math.floor(tc[1]/wks*.7));ops.push({k:'ctx',t:`${tc[0]} 때 흡연 ${cap}번 이하`,c:tc[0],cap})}
+ const wa=wdStats();if(wa.n[0]>=2&&wa.n[6]>=2&&wa.we!==null&&wa.wd!==null&&wa.we>wa.wd*1.2){const cap=Math.max(1,Math.floor(wa.we*.8));ops.push({k:'wend',t:`이번 주말(토·일) 하루 ${cap}개비 이하`,cap})}
  const o=ops[Math.floor(w0/(7*864e5))%ops.length],ls=S.logs.filter(l=>l.t>=w0&&l.t<w1),el=Math.min(100,(now-w0)/(7*864e5)*100);let pct,txt;
  if(o.k==='hour'){const c=ls.filter(l=>new Date(l.t).getHours()===th).length;pct=c?0:el;txt=c?c+'번 피웠어요. 다음 주에 다시 도전해요':'지금까지 성공 유지 중!'}
  else if(o.k==='days'){const k=totals(w0,w1).okd;pct=k/5*100;txt=k>=5?'달성!':k+' / 5일'}
  else if(o.k==='sos'){const c=S.sos.filter(s=>s.ok&&s.t>=w0).length;pct=c/5*100;txt=c>=5?'달성!':c+' / 5번'}
+ else if(o.k==='wend'){const c=ls.filter(l=>{const w=new Date(l.t).getDay();return w===0||w===6}).length,cp=o.cap*2;pct=c>cp?0:el;txt=c>cp?c+'개비 피웠어요. 다음 주에 다시 도전해요':c+'개비 (한도 '+cp+'개비)'}
  else{const c=ls.filter(l=>l.ctx===o.c).length;pct=c>o.cap?0:el;txt=c>o.cap?c+'번 피웠어요. 다음 주에 다시 도전해요':c+'번 (한도 '+o.cap+'번)'}
  return `<div class="card"><h2>이번 주 챌린지</h2><div style="font-size:19px;font-weight:700;letter-spacing:-.02em">${o.t}</div><div class="meter" role="progressbar" aria-valuenow="${Math.round(Math.min(100,pct))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,pct)}%"></i></div><div class="sub">${txt} · ${Math.max(0,Math.ceil((w1-now)/864e5))}일 남음</div></div>`}
 function forestCard(){const dm=dayMap(),sd=new Date(S.start).setHours(0,0,0,0),t0=today0(),n=new Date();let c='',tot=0;
@@ -321,7 +327,7 @@ function forestCard(){const dm=dayMap(),sd=new Date(S.start).setHours(0,0,0,0),t
 function budgetNote(){if(!S.budget)return'';const m=monthSpent(),st='style="background:color-mix(in srgb,var(--warn) 20%,var(--surface))"';
  return m.spent>=S.budget?`<div class="notice" ${st}>이번 달 예산 ${won(S.budget)}을 넘었어요. 지금까지 ${won(m.spent)}을 썼어요.</div>`:m.proj>S.budget?`<div class="notice" ${st}>지금 속도면 이번 달 약 ${won(m.proj)}으로 예산을 넘을 수 있어요.</div>`:''}
 function budgetCard(){const m=monthSpent(),b=S.budget;return `<div class="card"><h2>월 지출 예산</h2>${b?`<div class="num" style="font-size:28px">${won(m.spent)}</div><div class="meter"><i style="width:${Math.min(100,m.spent/b*100)}%;${m.spent>b?'background:var(--warn)':''}"></i></div><div class="sub">예산 ${won(b)} · 이번 달 예상 ${won(m.proj)}</div>`:'<p class="sub" style="margin:0">월 흡연 비용 상한을 정하면 초과할 것 같을 때 홈에서 알려드려요.</p>'}<label for="bd">월 예산 (원)</label><input id="bd" type="number" min="0" step="10000" value="${b||''}" placeholder="예: 100000" inputmode="numeric"><div class="row" style="margin-top:12px"><button class="btn ghost" data-act="bdset">저장</button>${b?'<button class="btn ghost" data-act="bddel">예산 끄기</button>':''}</div></div>`}
-function repSeg(){return `<div class="seg" style="margin-top:8px">${[['week','주간'],['month','월간']].map(([k,l])=>`<button data-rp="${k}" aria-pressed="${rp===k}">${l}</button>`).join('')}</div>`}
+function repSeg(){return `<div class="seg" style="margin-top:8px">${[['week','주간'],['month','월간'],['doc','상담용']].map(([k,l])=>`<button data-rp="${k}" aria-pressed="${rp===k}">${l}</button>`).join('')}</div>`}
 function reportMonth(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),T=a=>new Date(y,m+a,1).getTime(),cur=totals(T(0),T(1)),prev=totals(T(-1),T(0)),hc=Array(24).fill(0),cx={};
  S.logs.filter(l=>l.t>=T(0)&&l.t<T(1)).forEach(l=>{hc[new Date(l.t).getHours()]++;if(l.ctx)cx[l.ctx]=(cx[l.ctx]||0)+1});
  const mh=Math.max(...hc),th=hc.indexOf(mh),tc=Object.entries(cx).sort((a,b)=>b[1]-a[1])[0],ac=cur.days?cur.count/cur.days:0,ap=prev.days?prev.count/prev.days:0,bm=monthSpent(),cell=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`;
@@ -343,7 +349,7 @@ function exportXlsx(){const sd=new Date(S.start).setHours(0,0,0,0),dm=dayMap(),c
 function awakeMin(){let aw=tm(S.sleep)-tm(S.wake);if(aw<=0)aw+=1440;return aw}
 function ldStart(){const d=new Date(Date.now()-5*36e5);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()+5*36e5}
 function next(){const now=Date.now(),st=stats(),iv=pace()*6e4,last=lastSmoke(),W=awakeWin(now);
-  if(st.today>=S.goal)return{state:'done',at:W.ws+(now<W.ws?0:864e5),iv,last};
+  if(st.today>=GL())return{state:'done',at:W.ws+(now<W.ws?0:864e5),iv,last};
   let at=last+iv;if(at<W.ws)at=W.ws;if((S.delayUntil||0)>last)at=Math.max(at,S.delayUntil);
   if(at>=W.we)return{state:'late',at:W.ws+864e5,iv,last};
   return{state:at<=now?'ready':'wait',at,iv,last}}
@@ -369,11 +375,6 @@ function winOf(D){const ws=D+tm(dw(D))*6e4;let we=D+tm(ds(D))*6e4;if(tm(ds(D))<=
 function awakeWin(now){for(const o of[-1,0,1]){const W=winOf(dts(o));if(now<W.we)return W}return winOf(dts(2))}
 function sleepOv(a,b){const d=new Date(a);let o=0;for(let i=-1;;i++){const D=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i).getTime(),N=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i+1).getTime(),ss=winOf(D).we,se=winOf(N).ws;if(ss>=b)break;o+=Math.max(0,Math.min(b,se)-Math.max(a,ss))}return o}
 function sleepCard(){const T=dts(0),o=slp(T);return `<div class="card"><h2>수면 시간</h2><div class="cells" style="margin-top:0"><div><span class="k">오늘 기상</span><b>${clk(tm(dw(T)))}${o.w?'':' (기본)'}</b></div><div><span class="k">오늘 밤 취침</span><b>${clk(tm(ds(T)))}${o.s?'':' (기본)'}</b></div></div><p class="sub" style="margin:10px 0 0">다음 한 개비 시각과 흡연 간격 통계에 쓰여요.</p><div style="margin-top:10px"><button class="btn ghost" data-act="slpopen">수면 시간 기록</button></div></div>`}
-function openSleep(){const dk=ymd(new Date()),d=document.createElement('div');d.className='sheet-bg';d.id='slp';
- d.innerHTML=`<div class="sheet" role="dialog" aria-label="수면 시간 기록"><h2>수면 시간 기록</h2><p class="sub" style="margin:0">비워 두면 기본값(기상 ${S.wake}, 취침 ${S.sleep})을 써요.</p><label for="sd">날짜</label><input id="sd" type="date" value="${dk}" max="${dk}"><label for="sw">이 날 일어난 시각</label><input id="sw" type="time"><label for="sp">전날 밤 잔 시각</label><input id="sp" type="time"><label for="sn">이 날 밤 자는 시각</label><input id="sn" type="time"><div class="row" style="margin-top:16px"><button class="btn ghost" id="slc">취소</button><button class="btn" data-act="slpsave">저장</button></div></div>`;document.body.appendChild(d);fillSleep()}
-function fillSleep(){const v=$('#sd').value;if(!v)return;const D=new Date(v+'T00:00:00').getTime(),P=new Date(D-36e5*12).setHours(0,0,0,0);$('#sw').value=slp(D).w||'';$('#sp').value=slp(P).s||'';$('#sn').value=slp(D).s||''}
-function saveSleep(){const v=$('#sd').value;if(!v)return;const D=new Date(v+'T00:00:00').getTime(),P=new Date(D-36e5*12).setHours(0,0,0,0);S.slp=S.slp||{};
- const set=(ts,k,val)=>{const key=kd(ts);S.slp[key]=S.slp[key]||{};if(val)S.slp[key][k]=val;else delete S.slp[key][k];if(!Object.keys(S.slp[key]).length)delete S.slp[key]};set(D,'w',$('#sw').value);set(P,'s',$('#sp').value);set(D,'s',$('#sn').value);save();$('#slp').remove();toast('수면 시간을 저장했어요');render()}
 document.addEventListener('change',e=>{if(e.target.id==='sd')fillSleep()});
 function forecast(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),dom=n.getDate(),dim=new Date(y,m+1,0).getDate(),ms=new Date(y,m,1).getTime(),t0=dts(0),sd=new Date(S.start).setHours(0,0,0,0),
  M=totals(ms,new Date(y,m+1,1).getTime()),R=totals(Math.max(t0-7*864e5,sd),t0),td=totals(t0,t0+864e5),el=Math.max(1,(Date.now()-Math.max(ms,sd))/864e5),avgM=M.spent/el,recent=R.days>=3?R.spent/R.days:null,per=recent!==null?recent:avgM;
@@ -389,16 +390,87 @@ function forecastCard(){const f=forecast(),b=S.budget,n=new Date(),mx=Math.max(b
  const cell=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`;
  return `<div class="card"><h2>${n.getMonth()+1}월 지출 예상</h2><div class="k">월말 예상 지출</div><div class="num" style="font-size:40px;${over?'color:var(--warn)':''}">${won(f.proj)}</div>${bar('지금까지 사용',f.spent)}${bar('월말 예상',f.proj,over?'var(--warn)':'')}${b?bar('월 예산',b,'var(--sub)'):''}${st}<div class="cells">${cell(f.recent!==null?'최근 7일 하루 평균':'하루 평균',won(f.per))}${cell('이번 달 평균 기준 예상',won(f.projM))}${cell('남은 일수',f.left+'일')}${cell('월 예산',b?won(b):'미설정')}</div><p class="sub" style="margin:12px 0 0">${f.recent!==null?'최근 7일의 지출 속도가 월말까지 이어진다고 가정한 예상이에요.':'기록이 적어서 이번 달 평균으로 계산했어요.'}</p></div>`}
 function paceCard(){return `<div class="card"><h2>하루 목표</h2><label for="g2">하루 목표 (개비)</label><input id="g2" type="number" min="1" max="100" value="${S.goal}" ${S.plan?'disabled':''}>${S.plan?'<p class="sub" style="margin:8px 0 0">주간 플랜이 켜져 있어서 플랜에서 목표가 정해져요.</p>':'<div style="margin-top:12px"><button class="btn ghost" data-act="pace">저장</button></div>'}</div>`}
-function sleepDefCard(){return `<div class="card"><h2>기본 수면 시간</h2><p class="sub" style="margin:0">따로 기록하지 않은 날에 쓰는 기본값이에요. 홈의 "수면 시간 기록"으로 그날만 바꿀 수 있어요. 취침이 자정을 넘어도 괜찮아요.</p><div class="row"><div><label for="w2">기본 기상 시간</label><input id="w2" type="time" value="${S.wake}"></div><div><label for="s2">기본 취침 시간</label><input id="s2" type="time" value="${S.sleep}"></div></div><div style="margin-top:12px"><button class="btn ghost" data-act="pace">저장</button></div></div>`}
+function sleepDefCard(){return `<div class="card"><h2>기본 수면 시간</h2><p class="sub" style="margin:0">따로 기록하지 않은 날에 쓰는 기본값이에요. 홈의 "수면 시간 기록"으로 그날만 바꿀 수 있어요. 취침이 자정을 넘어도 괜찮아요.</p><div class="row"><div><label for="w2">기본 기상 시간</label>${tp('w2',S.wake)}</div><div><label for="s2">기본 취침 시간</label>${tp('s2',S.sleep)}</div></div><div style="margin-top:12px"><button class="btn ghost" data-act="pace">저장</button></div></div>`}
 function themeCard(){return `<div class="card"><h2>화면 모드</h2><div class="seg">${[['auto','자동'],['light','라이트'],['dark','다크']].map(([k,l])=>`<button data-theme="${k}" aria-pressed="${theme===k}">${l}</button>`).join('')}</div></div>`}
 function grp(t){return `<h3 class="grp">${t}</h3>`}
-function settings(){return `${grp('목표와 계획')}${S.mode==='reduce'?paceCard():''}${modeCard()}${planCard()}${grp('수면 시간')}${sleepDefCard()}${grp('비용')}${priceCard()}${budgetCard()}${grp('화면')}${themeCard()}${grp('데이터')}${exportCard()}${backupCard()}<div class="card"><button class="link" data-act="reset">처음부터 다시 설정</button></div>`}
+function settings(){return `${grp('목표와 계획')}${S.mode==='reduce'?paceCard():''}${modeCard()}${planCard()}${grp('수면 시간')}${sleepDefCard()}${grp('비용')}${priceCard()}${budgetCard()}${grp('알림')}${notifCard()}${grp('화면')}${themeCard()}${grp('데이터')}${exportCard()}${backupCard()}<div class="card"><button class="link" data-act="reset">처음부터 다시 설정</button></div>`}
 function health(){const st=stats();
  return `<p class="sub" style="margin:-8px 0 0">마지막 흡연 후 ${durTxt(st.mins)} 지났어요.</p>
   <div class="card"><ul class="tl">${MS.map(([m,t,d])=>{const done=st.mins>=m;return `<li class="${done?'done':''}"><span class="dot"></span><div><b>${t}</b>${done?' <span class="sub">달성</span>':''}<div>${d}</div></div></li>`}).join('')}</ul></div>
-  ${symCard()}${reasonCard()}${ifCard()}
+  ${symCard()}${cravingCard()}${reasonCard()}${ifCard()}
   <div class="card"><h2>도움 받기</h2><p class="sub" style="margin:0 0 10px">혼자 힘들면 전문가와 함께해요. 보건소 금연클리닉에서 무료 상담을 받을 수 있어요.</p><a class="btn ghost" href="tel:15449030">금연상담전화 1544-9030</a></div>
   <p class="small">건강 변화는 일반적인 연구 기반 참고 정보이며 개인차가 있어요. 의학적 진단·치료를 대신하지 않아요.</p>`}
+const hhmm=x=>String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');
+function tp(id,val,opt){const has=!!val,[h,m]=has?val.split(':').map(Number):[0,0],h12=has?(h%12||12):'',ap=has&&h>=12?1:0,o=(a,b,s)=>`<option value="${a}"${s?' selected':''}>${b}</option>`;
+ return `<div class="tp" id="${id}"><select aria-label="오전 오후">${o(0,'오전',ap===0)}${o(1,'오후',ap===1)}</select><select aria-label="시">${opt?o('','–',!has):''}${Array.from({length:12},(_,i)=>o(i+1,(i+1)+'시',has&&h12===i+1)).join('')}</select><select aria-label="분">${Array.from({length:60},(_,i)=>o(i,String(i).padStart(2,'0')+'분',has&&m===i)).join('')}</select></div>`}
+function tpv(id){const q=$('#'+id).querySelectorAll('select'),h=q[1].value;return h===''?'':String(+h%12+(q[0].value==='1'?12:0)).padStart(2,'0')+':'+String(q[2].value).padStart(2,'0')}
+function tps(id,v){const q=$('#'+id).querySelectorAll('select');if(!v){q[1].value='';return}const[h,m]=v.split(':').map(Number);q[0].value=h>=12?'1':'0';q[1].value=String(h%12||12);q[2].value=String(m)}
+function setAgo(v){const n=new Date();if(v==='y')$('#lt').value=ymd(new Date(n.getTime()-864e5));else{const t=new Date(n.getTime()-(+v)*6e4);$('#lt').value=ymd(t);tps('ltt',hhmm(t))}}
+function openLog(def){sheet={ctx:null,mood:null};const nw=new Date(),dt=new Date(def&&def<nw.getTime()?def:nw.getTime()),d=document.createElement('div');d.className='sheet-bg';d.id='sh';
+ d.innerHTML=`<div class="sheet" role="dialog" aria-label="흡연 기록"><h2>괜찮아요, 기록해두면 도움이 돼요</h2><p class="sub" style="margin:0">한 번의 실수가 전부를 지우지 않아요.</p>
+ <label>언제 피웠나요?</label><div class="chips" style="margin-bottom:8px">${[['지금',0],['10분 전',10],['30분 전',30],['1시간 전',60],['2시간 전',120],['어제','y']].map(([l,v])=>`<button class="chip" data-ago="${v}">${l}</button>`).join('')}</div>
+ <input id="lt" type="date" value="${ymd(dt)}" max="${ymd(nw)}" style="margin-bottom:8px">${tp('ltt',hhmm(dt))}
+ <label>몇 개비 피웠나요?</label><div class="chips" style="margin-bottom:8px">${[1,2,3,4,5].map(n=>`<button class="chip" data-lcn="${n}">${n}</button>`).join('')}</div><input id="lc" type="number" min="1" max="20" value="1" inputmode="numeric">
+ <label>어떤 상황이었나요?</label><div class="chips" data-g="ctx">${CTX.map(c=>`<button class="chip" aria-pressed="false">${c}</button>`).join('')}</div>
+ <label>기분은요?</label><div class="chips" data-g="mood">${MOOD.map(c=>`<button class="chip" aria-pressed="false">${c}</button>`).join('')}</div>
+ <div class="row"><button class="btn ghost" id="cx">취소</button><button class="btn" id="sv">저장</button></div></div>`;document.body.appendChild(d)}
+function saveLog(){const cx=sheet.ctx,n=Math.min(20,Math.max(1,Math.round(+$('#lc').value||1)));let t=new Date($('#lt').value+'T'+(tpv('ltt')||'00:00')).getTime();if(isNaN(t))t=Date.now();if(t>Date.now()+6e4){toast('미래 시각은 기록할 수 없어요');return}t=Math.min(t,Date.now());for(let i=0;i<n;i++)S.logs.push({t:t+i,ctx:sheet.ctx,mood:sheet.mood});if(t<S.start)S.start=t;save();$('#sh')&&$('#sh').remove();sheet=null;render();openRecovery(cx)}
+function openSleep(){const dk=ymd(new Date()),d=document.createElement('div');d.className='sheet-bg';d.id='slp';
+ d.innerHTML=`<div class="sheet" role="dialog" aria-label="수면 시간 기록"><h2>수면 시간 기록</h2><p class="sub" style="margin:0">비워 두면(–) 기본값(기상 ${S.wake}, 취침 ${S.sleep})을 써요.</p><label>날짜</label><div class="chips" style="margin-bottom:8px">${[['오늘',0],['어제',1],['그제',2]].map(([l,v])=>`<button class="chip" data-sdd="${v}">${l}</button>`).join('')}</div><input id="sd" type="date" value="${dk}" max="${dk}"><label>이 날 일어난 시각</label>${tp('sw','',1)}<label>전날 밤 잔 시각</label>${tp('sp','',1)}<label>이 날 밤 자는 시각</label>${tp('sn','',1)}<div class="row" style="margin-top:16px"><button class="btn ghost" id="slc">취소</button><button class="btn" data-act="slpsave">저장</button></div></div>`;document.body.appendChild(d);fillSleep()}
+function fillSleep(){const v=$('#sd').value;if(!v)return;const D=new Date(v+'T00:00:00').getTime(),P=new Date(D-36e5*12).setHours(0,0,0,0);tps('sw',slp(D).w||'');tps('sp',slp(P).s||'');tps('sn',slp(D).s||'')}
+function saveSleep(){const v=$('#sd').value;if(!v)return;const D=new Date(v+'T00:00:00').getTime(),P=new Date(D-36e5*12).setHours(0,0,0,0);S.slp=S.slp||{};
+ const set=(ts,k,val)=>{const key=kd(ts);S.slp[key]=S.slp[key]||{};if(val)S.slp[key][k]=val;else delete S.slp[key][k];if(!Object.keys(S.slp[key]).length)delete S.slp[key]};set(D,'w',tpv('sw'));set(P,'s',tpv('sp'));set(D,'s',tpv('sn'));save();$('#slp').remove();toast('수면 시간을 저장했어요');render()}
+function goalFor(ts){const g=goalBase0(ts);return g?g+((S.risk&&S.risk[kd(ts)]||{}).extra||0):0}
+function GL(){return S.goal+((S.risk&&S.risk[kd(ldStart())]||{}).extra||0)}
+const RTIPS=['술 마시기 전에 식사와 물을 먼저 챙겨요','자리에 앉기 전 "오늘은 안 피워요"라고 한 번 말해요','흡연 구역 쪽 자리는 피해요','생각나면 일어나 물을 가져오거나 화장실에 다녀와요','껌이나 사탕을 주머니에 넣어 가요'];
+let riskTs=null;
+function openRisk(ts){riskTs=ts;const r=(S.risk&&S.risk[kd(ts)])||{};sheet={rtype:r.type||'회식',rextra:'+'+(r.extra??1)};const d=document.createElement('div');d.className='sheet-bg';d.id='rk';
+ d.innerHTML=`<div class="sheet" role="dialog" aria-label="고위험 날 표시"><h2>${new Date(ts).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})} 고위험 날</h2><p class="sub" style="margin:0">평소보다 피우고 싶은 날을 미리 표시하면 전날과 당일에 대비 팁을 보여드려요.</p><label>어떤 날인가요?</label><div class="chips" data-g="rtype">${['회식','술자리','모임','기타'].map(x=>`<button class="chip" aria-pressed="${x===sheet.rtype}">${x}</button>`).join('')}</div><label>그날만 목표를 늘릴까요? (개비)</label><div class="chips" data-g="rextra">${[0,1,2,3].map(x=>`<button class="chip" aria-pressed="${'+'+x===sheet.rextra}">+${x}</button>`).join('')}</div><div class="row"><button class="btn ghost" id="rcx">취소</button><button class="btn" id="rsv">저장</button></div>${r.type?'<button class="link" id="rdl">고위험 날 해제</button>':''}</div>`;document.body.appendChild(d)}
+function saveRisk(){S.risk=S.risk||{};S.risk[kd(riskTs)]={type:sheet.rtype||'회식',extra:parseInt(String(sheet.rextra||'+0').slice(1))||0};save();$('#rk').remove();sheet=null;toast('고위험 날로 표시했어요');render()}
+function riskTips(){const t=RTIPS.slice(),p=S.ifthen&&S.ifthen['음주'];return p?['내 대처: '+p].concat(t):t}
+function riskTop(){const r=S.risk&&S.risk[kd(dts(0))],n=S.risk&&S.risk[kd(dts(1))];return r?`<div class="notice"><b>오늘은 ${esc(r.type)} 모드예요.</b>${r.extra?` 오늘 목표를 ${r.extra}개비 늘려 잡았어요.`:''}<br>${esc(riskTips()[0])}</div>`:n?`<div class="notice"><b>내일은 ${esc(n.type)}이 있어요.</b><br>오늘 밤 충분히 자고, 내일은 첫 한 개비를 평소보다 늦춰봐요.</div>`:''}
+function riskCard(){const T=dts(0),r=S.risk&&S.risk[kd(T)];return r?`<div class="card"><h2>오늘은 ${esc(r.type)} 모드</h2><p class="sub" style="margin:0 0 6px">이런 순간을 미리 대비해요.</p>${riskTips().map(t=>`<div class="hist"><span>${esc(t)}</span></div>`).join('')}<div style="margin-top:12px"><button class="btn ghost" data-act="riskday" data-ts="${T}">수정·해제</button></div></div>`:`<div class="card"><h2>술자리·회식이 있나요?</h2><p class="sub" style="margin:0 0 12px">미리 표시하면 전날과 당일에 대비 팁을 보여드려요. 캘린더에서 다른 날도 표시할 수 있어요.</p><button class="btn ghost" data-act="riskday" data-ts="${T}">오늘 고위험 날 표시</button></div>`}
+function cravingCard(){const A=S.sos.filter(s=>s.c0),L=A.slice(-12),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ if(!L.length)return `<div class="card"><h2>갈망 기록</h2><p class="sub" style="margin:0">SOS 화면에서 갈망 세기(1~5)를 고르면, 시간이 지나며 약해지는 모습이 그래프로 쌓여요.</p></div>`;
+ const E=A.filter(s=>s.c1),a0=avg(A.map(s=>s.c0)),a1=avg(E.map(s=>s.c1)),dr=E.length?avg(E.map(s=>s.c0-s.c1)):null,hc={};A.forEach(s=>{const h=new Date(s.t).getHours();(hc[h]=hc[h]||[]).push(s.c0)});
+ const th=Object.entries(hc).sort((a,b)=>avg(b[1])-avg(a[1]))[0],cell=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`;
+ return `<div class="card"><h2>갈망 기록</h2><div class="crs">${L.map(s=>`<div class="cr"><div class="bb"><i class="a" style="height:${s.c0*20}%"></i><i class="b" style="height:${(s.c1||0)*20}%"></i></div><span>${new Date(s.t).getMonth()+1}/${new Date(s.t).getDate()}</span></div>`).join('')}</div><p class="sub" style="margin:6px 0 0">붉은 막대는 시작할 때, 초록 막대는 끝난 뒤 갈망 세기(5점 만점)예요.</p><div class="cells">${cell('SOS 횟수',S.sos.length+'회')}${cell('이겨낸 비율',Math.round(S.sos.filter(s=>s.ok).length/S.sos.length*100)+'%')}${cell('평균 시작 세기',a0.toFixed(1))}${cell('평균 감소폭',dr===null?'-':'-'+dr.toFixed(1))}</div>${th?`<div class="notice">갈망이 가장 센 시간은 ${th[0]}시대예요 (평균 ${avg(th[1]).toFixed(1)}점). ${a1!==null&&a1<a0?'SOS를 쓰고 나면 평균 '+(a0-a1).toFixed(1)+'점 내려가요.':''}</div>`:''}</div>`}
+function wdStats(){const sd=new Date(S.start).setHours(0,0,0,0),t0=dts(0),dm=dayMap(),c=Array(7).fill(0),n=Array(7).fill(0);for(let t=sd;t<t0;){const d=new Date(t);c[d.getDay()]+=dm[kd(t)]||0;n[d.getDay()]++;t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()}
+ const mean=ix=>{let a=0,b=0;ix.forEach(i=>{a+=c[i];b+=n[i]});return b?a/b:null};return{avg:c.map((x,i)=>n[i]?x/n[i]:null),n,wd:mean([1,2,3,4,5]),we:mean([0,6])}}
+function weekdayCard(){const w=wdStats(),mx=Math.max(1,...w.avg.map(x=>x||0)),WD='일월화수목금토',top=w.avg.indexOf(Math.max(...w.avg.map(x=>x||0)));
+ if(w.n.reduce((a,b)=>a+b,0)<7)return `<div class="card"><h2>요일별 패턴</h2><p class="sub" style="margin:0">일주일 이상 기록이 쌓이면 요일별 흡연량을 비교해 드려요.</p></div>`;
+ const tip=w.we!==null&&w.wd!==null&&w.we>w.wd*1.2?`주말이 평일보다 ${Math.round((w.we/w.wd-1)*100)}% 많아요. 이번 주 챌린지에 주말 미션이 들어올 수 있어요.`:w.we!==null&&w.wd!==null&&w.wd>w.we*1.2?'평일이 주말보다 많아요. 업무 중 대처 플랜을 점검해 봐요.':'평일과 주말이 비슷해요.';
+ return `<div class="card"><h2>요일별 패턴</h2><div class="pb" style="height:150px">${w.avg.map((v,i)=>`<div><em>${v===null?'':v.toFixed(1)}</em><i style="height:calc((100% - 36px)*${(v||0)/mx});${i===top?'':'background:var(--fill)'}"></i><span>${WD[i]}</span></div>`).join('')}</div><p class="sub" style="margin:6px 0 0">요일별 하루 평균 개비 수예요 (오늘 제외).</p><div class="cells"><div><span class="k">평일 평균</span><b>${w.wd===null?'-':w.wd.toFixed(1)+'개비'}</b></div><div><span class="k">주말 평균</span><b>${w.we===null?'-':w.we.toFixed(1)+'개비'}</b></div></div><div class="notice">${tip}</div></div>`}
+function habitCard(){const L=S.logs.slice().sort((a,b)=>a.t-b.t);if(L.length<8)return `<div class="card"><h2>습관 연결 분석</h2><p class="sub" style="margin:0">기록이 8개 이상 쌓이면 어떤 상황끼리 이어지는지 보여드려요. 기록할 때 상황과 기분을 골라주세요.</p></div>`;
+ const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n),cm={},seq={},ct={},ch={};let chain=0,gaps=0;
+ L.forEach((l,i)=>{if(l.ctx&&l.mood){const k=l.ctx+' · '+l.mood;cm[k]=(cm[k]||0)+1}if(l.ctx){ct[l.ctx]=ct[l.ctx]||{};const h=new Date(l.t).getHours();ct[l.ctx][h]=(ct[l.ctx][h]||0)+1;ch[l.ctx]=ch[l.ctx]||[0,0];ch[l.ctx][0]++}
+  const nx=L[i+1];if(nx&&nx.t-l.t>=6e4){gaps++;if(nx.t-l.t<=36e5){chain++;if(l.ctx)ch[l.ctx][1]++;if(l.ctx&&nx.ctx&&l.ctx!==nx.ctx){const k=l.ctx+' → '+nx.ctx;seq[k]=seq[k]||[0,0];seq[k][0]++;seq[k][1]+=(nx.t-l.t)/6e4}}}});
+ const li=(a,f)=>a.length?a.map(f).join(''):'<p class="sub" style="margin:6px 0 0">아직 뚜렷한 패턴이 없어요.</p>',row=(l,r)=>`<div class="hist"><span>${esc(l)}</span><b>${r}</b></div>`;
+ const rate=Object.entries(ch).filter(([k,v])=>v[0]>=3).map(([k,v])=>[k,v[1]/v[0],v]).sort((a,b)=>b[1]-a[1]).slice(0,3),sq=Object.entries(seq).filter(([k,v])=>v[0]>=2).sort((a,b)=>b[1][0]-a[1][0]).slice(0,3),hr=Object.entries(ct).filter(([k,v])=>Object.values(v).reduce((a,b)=>a+b,0)>=3).map(([k,v])=>{const t=top(v,1)[0];return[k,t[0],t[1]]}).slice(0,4);
+ return `<div class="card"><h2>습관 연결 분석</h2>${gaps?`<div class="notice">피운 뒤 1시간 안에 또 피운 비율은 <b>${Math.round(chain/gaps*100)}%</b>예요. ${chain/gaps>.4?'연쇄 흡연이 잦아요. 한 개비 뒤 "5분 미루기"를 써봐요.':'연쇄 흡연은 많지 않아요.'}</div>`:''}
+ <div class="k" style="margin-top:14px">상황 뒤 1시간 안에 또 피울 확률</div>${li(rate,([k,r,v])=>row(k,Math.round(r*100)+'% ('+v[0]+'회 중 '+v[1]+'회)'))}
+ <div class="k" style="margin-top:14px">이어지는 상황 (1시간 안)</div>${li(sq,([k,v])=>row(k,v[0]+'회 · 평균 '+Math.round(v[1]/v[0])+'분 뒤'))}
+ <div class="k" style="margin-top:14px">자주 같이 나오는 상황과 기분</div>${li(top(Object.fromEntries(Object.entries(cm).filter(([k,v])=>v>=2)),3),([k,v])=>row(k,v+'회'))}
+ <div class="k" style="margin-top:14px">상황별 가장 많은 시간대</div>${li(hr,([k,h,n])=>row(k,h+'시대 ('+n+'회)'))}</div>`}
+function patternView(){return weekdayCard()+habitCard()}
+function docReport(){const now=Date.now(),sd=new Date(S.start).setHours(0,0,0,0),t0=dts(0),A=totals(sd,now+864e5),R=totals(Math.max(t0-6*864e5,sd),t0+864e5),a7=R.days?R.count/R.days:null,cut=a7!==null&&S.perDay?Math.round((1-a7/S.perDay)*100):null,
+ H=5*36e5,mp={};S.logs.slice().sort((a,b)=>a.t-b.t).forEach(l=>{const k=kd(l.t-H);if(!mp[k])mp[k]=l.t});const ttf=[];Object.entries(mp).slice(-14).forEach(([k,t])=>{const D=new Date(t-H);const D0=new Date(D.getFullYear(),D.getMonth(),D.getDate()).getTime(),m=(t-(D0+tm(dw(D0))*6e4))/6e4;if(m>=0&&m<720)ttf.push(m)});
+ const cx={},hc=Array(24).fill(0);S.logs.forEach(l=>{if(l.ctx)cx[l.ctx]=(cx[l.ctx]||0)+1;hc[new Date(l.t).getHours()]++});const tc=Object.entries(cx).sort((a,b)=>b[1]-a[1]).slice(0,3),mh=Math.max(...hc),sos=S.sos,okn=sos.filter(s=>s.ok).length,c0=sos.filter(s=>s.c0),c1=sos.filter(s=>s.c1),av=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'-';
+ const sy=[];for(let i=0;i<7;i++){const e=S.sym&&S.sym[kd(t0-i*864e5)];if(e)sy.push(SYM.reduce((a,[id])=>a+(e[id]||0),0))}
+ const row=(k,v)=>`<div class="hist"><span>${k}</span><b>${v}</b></div>`,mdays=Math.max(1,A.days),perM=A.spent/mdays*30;
+ return `<div class="card docp" id="docrep"><h2>금연·감연 상담 요약</h2><p class="sub" style="margin:0 0 6px">맑은 숨 · ${ymd(new Date())} 기준 · 본인 기록이며 의학적 진단이 아닙니다.</p>
+ ${row('기록 기간',ymd(new Date(S.start))+' ~ '+ymd(new Date())+' ('+A.days+'일)')}${row('현재 방식',S.mode==='quit'?'완전 금연':'단계적 감량 (하루 목표 '+S.goal+'개비)')}${row('시작 전 하루 흡연량 (본인 입력)',S.perDay+'개비')}${row('최근 7일 하루 평균',a7===null?'-':a7.toFixed(1)+'개비'+(cut===null?'':' ('+(cut>=0?cut+'% 감소':(-cut)+'% 증가')+')'))}${row('마지막 흡연',S.logs.length?hm(lastSmoke())+' ('+ago((now-lastSmoke())/6e4)+' 전)':'기록 없음')}${row('기간 중 총 흡연',A.count+'개비')}${row('기상 후 첫 흡연까지 (최근 평균)',ttf.length?fm(ttf.reduce((a,b)=>a+b,0)/ttf.length):'-')}${row('가장 많이 피운 시간대',mh>0?hc.indexOf(mh)+'시대 ('+mh+'회)':'-')}${row('주요 흡연 상황',tc.length?tc.map(([k,v])=>k+' '+v+'회').join(', '):'-')}
+ ${row('갈망 대응(SOS)',sos.length?sos.length+'회 중 '+okn+'회 이겨냄':'기록 없음')}${row('갈망 세기 평균 (시작 → 종료)',c0.length?av(c0.map(s=>s.c0))+' → '+av(c1.map(s=>s.c1))+' (5점 만점)':'-')}${row('금단 증상 점수 (최근 7일 평균, 0~12)',sy.length?av(sy):'-')}${row('총 쓴 비용 / 월 환산',won(A.spent)+' / 월 약 '+won(perM))}${row('총 아낀 비용',won(A.saved))}
+ <label for="dn" class="noprint">상담 때 전하고 싶은 메모</label><textarea id="dn" rows="4" maxlength="500" placeholder="예: 식후 흡연이 가장 힘들어요. 니코틴 보조제 상담을 받고 싶어요.">${esc(S.docNote||'')}</textarea><div class="noprint" style="margin-top:12px"><div class="row"><button class="btn ghost" data-act="docsave">메모 저장</button><button class="btn" data-act="print">인쇄 · PDF 저장</button></div><p class="sub" style="margin:10px 0 0">인쇄 창에서 "PDF로 저장"을 고르면 파일로 만들 수 있어요. 보건소나 병원 상담 때 보여주세요.</p></div></div>`}
+function notify(t,b,tag){const f=()=>{try{new Notification(t,{body:b})}catch(e){}};try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r&&r.showNotification?r.showNotification(t,{body:b,icon:'icon-192.png',tag}):f()).catch(f);else f()}catch(e){f()}}
+function checkNotif(){if(!S||!S.nf||!S.nf.on||typeof Notification==='undefined'||Notification.permission!=='granted')return;const now=Date.now(),nf=S.nf,sn=S.nsent=S.nsent||{};let ch=false;
+ if(nf.next!==false&&S.mode==='reduce'){const n=next(),k=String(Math.round(n.at/6e4));if(n.state==='ready'&&now-n.at<36e5&&sn.next!==k){notify('지금 피워도 괜찮은 시간이에요','5분만 더 미뤄보면 더 좋아요. 갈망이 오면 SOS를 눌러요.','next');sn.next=k;ch=true}}
+ if(nf.hot!==false){const h=hotHour();if(h!==null){const at=new Date().setHours(h,0,0,0)-30*6e4,k=kd(now)+'-'+h;if(now>=at&&now<at+30*6e4&&sn.hot!==k){notify('곧 위험한 시간대예요',h+'시 전후에 자주 피우셨어요. 대처 플랜을 확인해요.','hot');sn.hot=k;ch=true}}}
+ if(nf.risk!==false){const r=S.risk&&S.risk[kd(now)],k=kd(now);if(r&&new Date().getHours()>=9&&sn.risk!==k){notify('오늘은 '+r.type+' 모드예요',riskTips()[0],'risk');sn.risk=k;ch=true}}
+ if(ch)save()}
+function notifCard(){const nf=S.nf||{},sup=typeof Notification!=='undefined',perm=sup?Notification.permission:'x',on=nf.on&&perm==='granted';
+ return `<div class="card"><h2>알림</h2><p class="sub" style="margin:0 0 10px">앱이 열려 있거나 백그라운드에 살아 있을 때 울려요. 완전히 닫혀 있으면 오지 않아요. 아이폰은 홈 화면에 추가한 앱에서만 가능해요.</p>${!sup?'<p>이 브라우저는 알림을 지원하지 않아요.</p>':perm==='denied'?'<p>브라우저에서 알림이 차단되어 있어요. 사이트 설정에서 허용해 주세요.</p>':`<div class="chips" style="margin-top:0">${[['next','다음 한 개비 시각'],['hot','위험 시간대 30분 전'],['risk','고위험 날 아침']].map(([k,l])=>`<button class="chip" data-nf="${k}" aria-pressed="${nf[k]!==false}">${l}</button>`).join('')}</div><div class="row"><button class="btn ${on?'ghost':''}" data-act="nfon">${on?'알림 끄기':'알림 켜기'}</button>${on?'<button class="btn ghost" data-act="nftest">테스트 알림</button>':''}</div>`}</div>`}
+setInterval(checkNotif,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNotif()});
 function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function streak(){let s=0;const d=new Date();d.setHours(0,0,0,0);let t0=d.getTime()-864e5;const first=new Date(S.start).setHours(0,0,0,0);while(t0>=first){const c=S.logs.filter(l=>l.t>=t0&&l.t<t0+864e5).length;if(c>(S.mode==='quit'?0:S.goal))break;s++;t0-=864e5}return s}
 function game(){const st=stats(),ok=S.sos.filter(s=>s.ok&&!s.dl).length,dl=S.sos.filter(s=>s.ok&&s.dl).length,sk=streak(),qt=Object.values(S.qd||{}).reduce((a,v)=>a+v.length,0),xp=st.avoided*5+ok*20+dl*30+qt*10;
@@ -410,26 +482,30 @@ function game(){const st=stats(),ok=S.sos.filter(s=>s.ok&&!s.dl).length,dl=S.sos
  ${challengeCard()}${forestCard()}${rewardCard(st)}<div class="card"><h2>오늘의 퀘스트</h2>${qs.map(([id,t,d,tap])=>`<div class="hist"><span>${d?'✓ ':''}${t}</span>${tap&&!d?`<button data-q="${id}" style="color:var(--accent);font-weight:600">완료 +10</button>`:`<span class="sub">${d?'완료':'자동 체크'}</span>`}</div>`).join('')}</div>
  <div class="card"><h2>연속 달성 ${sk}일</h2><p class="sub" style="margin:0">${S.mode==='quit'?'하루 무흡연':'하루 목표 지키기'}를 이어갈수록 늘어나요. 어제까지 기준이에요.</p></div>
  <div class="card"><h2>배지</h2>${bd.map(([n,d,on])=>`<div class="hist"><span>${n}<br><span class="sub">${d}</span></span><b style="color:${on?'var(--accent)':'var(--sub)'}">${on?'획득':'잠김'}</b></div>`).join('')}</div>`}
-function openLog(def){sheet={ctx:null,mood:null};const nw=new Date(),dt=new Date(def&&def<nw.getTime()?def:nw.getTime()),lc=x=>ymd(x)+'T'+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');const d=document.createElement('div');d.className='sheet-bg';d.id='sh';
-  d.innerHTML=`<div class="sheet" role="dialog" aria-label="흡연 기록"><h2>괜찮아요, 기록해두면 도움이 돼요</h2><p class="sub" style="margin:0">한 번의 실수가 전부를 지우지 않아요. 지금이 아니라면 시각을 바꿔주세요.</p><label for="lt">피운 시각</label><input id="lt" type="datetime-local" value="${lc(dt)}" max="${lc(nw)}" style="max-width:100%"><label for="lc">몇 개비 피웠나요?</label><input id="lc" type="number" min="1" max="20" value="1" inputmode="numeric">
-  <label>어떤 상황이었나요?</label><div class="chips" data-g="ctx">${CTX.map(c=>`<button class="chip" aria-pressed="false">${c}</button>`).join('')}</div>
-  <label>기분은요?</label><div class="chips" data-g="mood">${MOOD.map(c=>`<button class="chip" aria-pressed="false">${c}</button>`).join('')}</div>
-  <div class="row"><button class="btn ghost" id="cx">취소</button><button class="btn" id="sv">저장</button></div></div>`;document.body.appendChild(d)}
-function saveLog(){const cx=sheet.ctx,n=Math.min(20,Math.max(1,Math.round(+$('#lc').value||1)));let t=new Date($('#lt').value).getTime();if(isNaN(t))t=Date.now();if(t>Date.now()+6e4){toast('미래 시각은 기록할 수 없어요');return}t=Math.min(t,Date.now());for(let i=0;i<n;i++)S.logs.push({t:t+i,ctx:sheet.ctx,mood:sheet.mood});if(t<S.start)S.start=t;save();$('#sh')&&$('#sh').remove();sheet=null;render();openRecovery(cx)}
 
-function openSOS(dl){let left=300,i=0;const d=document.createElement('div');d.className='overlay';d.id='sos';
-  d.innerHTML=`<h2 style="font-size:22px">${dl?'5분만 미뤄봐요':'잠깐, 숨 쉬어요'}</h2><p class="sub">${dl?'버틴 만큼 다음 간격이 5분 늘어나요.':'갈망은 보통 3~5분이면 지나가요.'}</p>${reasonSOS()}<div class="num" id="tm">5:00</div>
+function openSOS(dl){let left=300,i=0,c0=null;const d=document.createElement('div');d.className='overlay';d.id='sos';
+  d.innerHTML=`<h2 style="font-size:22px">${dl?'5분만 미뤄봐요':'잠깐, 숨 쉬어요'}</h2><p class="sub">${dl?'버틴 만큼 다음 간격이 5분 늘어나요.':'갈망은 보통 3~5분이면 지나가요.'}</p>${reasonSOS()}<div class="k">지금 갈망 세기 (1 약함 ~ 5 매우 강함)</div><div class="chips" style="justify-content:center;margin:6px 0 10px">${[1,2,3,4,5].map(i=>`<button class="chip" data-cr="${i}" aria-pressed="false">${i}</button>`).join('')}</div><div class="num" id="tm">5:00</div>
   <div class="breath" id="bt">들이쉬기</div><p id="tip" style="font-size:17px;min-height:52px;margin:0 0 16px"></p>
   <div class="row" style="width:100%;max-width:420px"><button class="btn" id="ok">이겨냈어요</button><button class="btn ghost" id="no">피웠어요</button></div><button class="link" id="cl">닫기</button>`;
-  document.body.appendChild(d);const tl=Object.entries(S.ifthen||{}).map(([k,v])=>k+'이면 → '+v).concat(TIPS);const tip=()=>{$('#tip').textContent=tl[i++%tl.length]};tip();
+  document.body.appendChild(d);d.querySelectorAll('[data-cr]').forEach(x=>x.onclick=()=>{c0=+x.dataset.cr;d.querySelectorAll('[data-cr]').forEach(y=>y.setAttribute('aria-pressed',y===x))});const tl=Object.entries(S.ifthen||{}).map(([k,v])=>k+'이면 → '+v).concat(TIPS);const tip=()=>{$('#tip').textContent=tl[i++%tl.length]};tip();
   let ph=0;const bt=setInterval(()=>{ph=(ph+1)%10;const e=$('#bt');if(e)e.textContent=ph<4?'들이쉬기':'천천히 내쉬기'},1000);
   sosT=setInterval(()=>{left--;const e=$('#tm');if(!e)return;e.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left%30===0)tip();if(left<=0){clearInterval(sosT);e.style.fontSize='36px';e.textContent='잘 버텼어요'}},1000);
   const close=()=>{clearInterval(sosT);clearInterval(bt);d.remove()};
-  $('#ok').onclick=()=>{if(dl&&left>0){toast('타이머가 끝나면 눌러주세요');return}S.sos.push({t:Date.now(),ok:true,dl:!!dl});if(dl)S.delayUntil=Math.max(next().at,Date.now())+3e5;save();close();toast(dl?'5분 미루기 성공! +30 XP':'해냈어요! +20 XP');render()};
-  $('#no').onclick=()=>{S.sos.push({t:Date.now(),ok:false});save();close();openLog()};$('#cl').onclick=close}
+  $('#ok').onclick=()=>{if(dl&&left>0){toast('타이머가 끝나면 눌러주세요');return}clearInterval(sosT);clearInterval(bt);
+    d.innerHTML=`<h2 style="font-size:22px">지금 갈망은 어느 정도예요?</h2><p class="sub">1은 거의 없음, 5는 매우 강함</p><div class="chips" style="justify-content:center;margin:14px 0">${[1,2,3,4,5].map(i=>`<button class="chip" data-c1="${i}">${i}</button>`).join('')}</div><button class="link" id="skc">건너뛰기</button>`;
+    const fin=c1=>{S.sos.push({t:Date.now(),ok:true,dl:!!dl,c0,c1});if(dl)S.delayUntil=Math.max(next().at,Date.now())+3e5;save();d.remove();toast(dl?'5분 미루기 성공! +30 XP':'해냈어요! +20 XP');render()};
+    d.querySelectorAll('[data-c1]').forEach(x=>x.onclick=()=>fin(+x.dataset.c1));$('#skc').onclick=()=>fin(null)};
+  $('#no').onclick=()=>{S.sos.push({t:Date.now(),ok:false,c0});save();close();openLog()};$('#cl').onclick=close}
 
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ago!==undefined){setAgo(b.dataset.ago);return}
+  if(b.dataset.lcn){$('#lc').value=b.dataset.lcn;return}
+  if(b.dataset.sdd!==undefined){$('#sd').value=ymd(new Date(Date.now()-(+b.dataset.sdd)*864e5));fillSleep();return}
+  if(b.id==='rcx'){$('#rk').remove();sheet=null;return}
+  if(b.id==='rsv'){saveRisk();return}
+  if(b.id==='rdl'){ask('이 날의 고위험 표시를 해제할까요?',()=>{delete S.risk[kd(riskTs)];save();$('#rk')&&$('#rk').remove();sheet=null;render()},'해제');return}
+  if(b.dataset.nf){S.nf=S.nf||{};S.nf[b.dataset.nf]=!(S.nf[b.dataset.nf]!==false);save();render();return}
   if(b.hasAttribute('data-rc')){pickRecovery(b.dataset.rc);return}
   if(b.dataset.rp){rp=b.dataset.rp;render();return}
   if(b.dataset.rsdel){const ri=+b.dataset.rsdel;ask('이 이유를 삭제할까요?',()=>{S.reasons.splice(ri,1);save();render()});return}
@@ -445,7 +521,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.act==='theme'){setTheme({auto:'light',light:'dark',dark:'auto'}[theme]);render();toast('화면 모드: '+{auto:'자동',light:'라이트',dark:'다크'}[theme]);return}
   if(b.dataset.mode){document.querySelectorAll('#modes button').forEach(c=>c.setAttribute('aria-pressed',c===b));$('#goalWrap').hidden=b.dataset.mode!=='reduce';return}
   if(b.id==='start'){const mode=document.querySelector('#modes [aria-pressed="true"]').dataset.mode;
-    S={mode,perDay:Math.max(1,+$('#perDay').value||10),price:Math.max(1000,+$('#price').value||4500),goal:Math.max(1,+$('#goal').value||7),wake:$('#wake').value||'07:00',sleep:$('#sleep').value||'23:00',start:Date.now(),logs:[],sos:[]};S.priceHist=[{t:S.start,price:S.price,pack:Math.max(1,Math.round(+$('#pk0').value||20))}];S.modeHist=[{t:S.start,mode:S.mode}];save();tab='home';render();return}
+    S={mode,perDay:Math.max(1,+$('#perDay').value||10),price:Math.max(1000,+$('#price').value||4500),goal:Math.max(1,+$('#goal').value||7),wake:tpv('wake')||'07:00',sleep:tpv('sleep')||'23:00',start:Date.now(),logs:[],sos:[]};S.priceHist=[{t:S.start,price:S.price,pack:Math.max(1,Math.round(+$('#pk0').value||20))}];S.modeHist=[{t:S.start,mode:S.mode}];save();tab='home';render();return}
   const g=b.parentElement&&b.parentElement.dataset.g;
   if(g&&sheet){const on=b.getAttribute('aria-pressed')==='true';b.parentElement.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));if(!on){b.setAttribute('aria-pressed','true');sheet[g]=b.textContent}else sheet[g]=null;return}
   if(b.id==='sv'){saveLog();return}
@@ -457,6 +533,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.id==='slc'){$('#slp').remove();return}
   if(a==='slpopen')openSleep();
   if(a==='slpsave')saveSleep();
+  if(a==='riskday')openRisk(+b.dataset.ts);
+  if(a==='nfon'){S.nf=S.nf||{};if(S.nf.on){S.nf.on=false;save();render()}else if(typeof Notification!=='undefined')Notification.requestPermission().then(p=>{S.nf.on=p==='granted';save();render();toast(S.nf.on?'알림을 켰어요':'알림 권한이 필요해요')})}
+  if(a==='nftest')notify('맑은 숨','알림이 잘 오고 있어요','test');
+  if(a==='print')window.print();
+  if(a==='docsave'){S.docNote=$('#dn').value;save();toast('메모를 저장했어요')}
   if(a==='xlsx')exportXlsx();
   if(a==='rsadd'){const v=$('#rs').value.trim();if(v){S.reasons=(S.reasons||[]).concat(v.slice(0,60)).slice(-5);save();render()}}
   if(a==='bdset'){const v=+$('#bd').value;S.budget=v>0?v:null;save();toast('예산을 저장했어요');render()}
@@ -475,12 +556,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.q){const k=dayKey(),d=S.qd=S.qd||{};d[k]=d[k]||[];if(!d[k].includes(b.dataset.q)){d[k].push(b.dataset.q);save();toast('퀘스트 완료! +10 XP');render()}}
   if(a==='log')openLog();
   if(a==='logday')openLog(selDay===today0()?Date.now():selDay+12*36e5);
-  if(a==='pace'){const g=$('#g2');if(g&&!g.disabled)S.goal=Math.max(1,+g.value||S.goal);const w=$('#w2'),sl=$('#s2');if(w)S.wake=w.value||S.wake;if(sl)S.sleep=sl.value||S.sleep;save();toast('저장했어요');render()}
+  if(a==='pace'){const g=$('#g2');if(g&&!g.disabled)S.goal=Math.max(1,+g.value||S.goal);if($('#w2'))S.wake=tpv('w2')||S.wake;if($('#s2'))S.sleep=tpv('s2')||S.sleep;save();toast('저장했어요');render()}
   if(a==='demo'){const now=Date.now(),hrs=[9,13,14,14,15,19,14,21,13,14];S.logs=S.logs.concat(hrs.map((h,i)=>{const d=new Date(now-(Math.floor(i/3)+1)*864e5);d.setHours(h,10,0,0);return{t:d.getTime(),ctx:CTX[(i*3)%5],mood:MOOD[i%4]}}));S.start=Math.min(S.start,now-5*864e5);save();render()}
   if(a==='reset')ask('모든 기록과 설정을 지우고 처음부터 시작할까요?',()=>{S=null;try{localStorage.removeItem(K)}catch(e){}render()},'초기화');
   if(b.dataset.del){const dv=b.dataset.del;ask('이 흡연 기록을 삭제할까요?',()=>{S.logs=S.logs.filter(l=>String(l.t)!==dv);save();render()})}});
 setInterval(()=>{if(S&&tab==='home'&&!$('#sos')&&!$('#sh'))render()},30000);
-applyTheme();render();
+applyTheme();render();checkNotif();
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
